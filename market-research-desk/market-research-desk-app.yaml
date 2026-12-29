@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: market-research-desk-hub
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rodneywells01/ArgoCDBootstrap.git
+    targetRevision: master
+    path: market-research-desk/hub
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: market-research-desk
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,134 @@
+# Market Research Desk, read-only hub at https://research.tradely.live: published research reports
+# and public market data behind one password. No chat, portfolio, theses, journal, watchlist or feed.
+# Created outside Git: Secret "desk-hub" (keys: password, publish-token) and the registry pull
+# Secret "desk-registry". The image is built by deploy/build-image.sh in the MarketResearch repo.
+# Reports arrive from the Mac (PUT /api/hub/snapshot with the publish token) and live on the PVC.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: desk-hub-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: do-block-storage
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: desk-hub
+  labels:
+    app: desk-hub
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: desk-hub
+  template:
+    metadata:
+      labels:
+        app: desk-hub
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: desk-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hub
+          image: registry.digitalocean.com/rodneywells-ai-project-review/context@sha256:a6c654bbb6c2f87f92bbd7c25ce5d8ebdbd1f194dee80760a9d4908d1092da5c # desk-hub-25da794-202612292153
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HUB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: desk-hub
+                  key: password
+            - name: HUB_PUBLISH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: desk-hub
+                  key: publish-token
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: temp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: desk-hub-data
+        - name: temp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: desk-hub
+spec:
+  selector:
+    app: desk-hub
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: desk-hub
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # Report snapshots with embedded images are sent in one request.
+    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - research.tradely.live
+      secretName: research-tradely-live-tls
+  rules:
+    - host: research.tradely.live
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: desk-hub
+                port:
+                  name: http
