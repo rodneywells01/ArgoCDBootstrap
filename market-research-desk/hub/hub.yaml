@@ -1,7 +1,9 @@
 # Market Research Desk, read-only hub at https://research.tradely.live: published research reports
 # and public market data behind one password. No chat, portfolio, theses, journal, watchlist or feed.
 # Created outside Git: Secret "desk-hub" (keys: password, publish-token) and the registry pull
-# Secret "desk-registry". The image is built by deploy/build-image.sh in the MarketResearch repo.
+# Secret "desk-registry". The image is built by GitHub Actions in the market-research-desk repo, and
+# Argo CD Image Updater rolls out each new one, overriding the digest below (see
+# argocd-image-updater/market-research-desk-image-updater.yaml).
 # Reports arrive from the Mac (PUT /api/hub/snapshot with the publish token) and live on the PVC.
 apiVersion: v1
 kind: PersistentVolumeClaim

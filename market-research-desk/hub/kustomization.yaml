@@ -1,0 +1,5 @@
+# Makes this directory a Kustomize app, which Argo CD Image Updater needs to be able to set the image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - hub.yaml

@@ -1,0 +1,21 @@
+# Rolls out the Market Research Desk hub whenever its repo's GitHub Action moves the desk-hub-live tag.
+# Reads the private registry with the pull secret the hub itself uses (created outside Git).
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: market-research-desk
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: market-research-desk-hub
+      images:
+        - alias: hub
+          imageName: registry.digitalocean.com/rodneywells-ai-project-review/context:desk-hub-live
+          commonUpdateSettings:
+            updateStrategy: digest
+            pullSecret: pullsecret:market-research-desk/desk-registry
+          manifestTargets:
+            kustomize:
+              name: registry.digitalocean.com/rodneywells-ai-project-review/context

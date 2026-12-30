@@ -57,6 +57,10 @@ Image automation works like this:
 - `argocd-image-updater/argocd-image-updater-app.yaml` installs the Image Updater controller
 - `argocd-image-updater/kube-market-app-image-updater.yaml` tells the controller to watch the `kube-market-app` Argo application and honor its annotations
 
+## Market Research Desk Automation
+
+`market-research-desk-hub` runs from `market-research-desk/hub` in this repo. A merge to `main` in the `market-research-desk` repo pushes an image and moves the `desk-hub-live` tag; `argocd-image-updater/market-research-desk-image-updater.yaml` picks up the new digest within about 10 minutes. The digest in `hub.yaml` is only the starting point: the Application's override wins.
+
 ## Troubleshooting
 
 If a new `KubeMarketApp` image does not roll out automatically, check:
