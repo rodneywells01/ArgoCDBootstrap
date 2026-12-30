@@ -44,7 +44,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hub
-          image: registry.digitalocean.com/rodneywells-ai-project-review/context@sha256:a6c654bbb6c2f87f92bbd7c25ce5d8ebdbd1f194dee80760a9d4908d1092da5c # desk-hub-25da794-202612292153
+          image: registry.digitalocean.com/rodneywells-ai-project-review/context@sha256:ec5976ebce0149b6b8e68ab688b1d7cdeb7e78d42fa86181dd5f0b997ae0599f # desk-hub-f18eb15-202612300404
           ports:
             - containerPort: 8080
               name: http
