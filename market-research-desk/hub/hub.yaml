@@ -134,3 +134,27 @@ spec:
                 name: desk-hub
                 port:
                   name: http
+---
+# Lets Argo CD Image Updater look up new hub images: it may read this one registry pull secret, nothing else here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: image-updater-registry
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["desk-registry"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: image-updater-registry
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: image-updater-registry
+subjects:
+  - kind: ServiceAccount
+    name: argocd-image-updater
+    namespace: argocd
